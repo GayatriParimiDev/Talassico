@@ -1,0 +1,6 @@
+{
+  "name": "AquaInsights",
+  "description": "Marine animal health, disease, and molecular biodiversity research workspace powered by NCBI BLAST, WoRMS, OBIS, GBIF, PubMed, and Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

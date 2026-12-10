@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --t-canvas: #F6FAFD;
+  --t-surface: #FFFFFF;
+  --t-surface-alt: #EDF5FB;
+  --t-surface-tint: #DFF3FC;
+  --t-ink: #07213B;
+  --t-ink-muted: #35506B;
+  --t-border: #D4E4F0;
+  --t-border-strong: #8AA9C4;
+  --t-accent: #0369A1;
+  --t-accent-hover: #045485;
+  --t-accent-text: #0369A1;
+  --t-accent-contrast: #FFFFFF;
+  --t-secondary: #0B7A75;
+  --t-secondary-bg: #CCFAF4;
+  --t-warn: #9A3412;
+  --t-warn-bg: #FEF3C7;
+  --t-warn-border: #D97706;
+  --t-danger: #B91C1C;
+  --t-grid-line: #DCEAF4;
+  --t-grain: rgba(7, 33, 59, 0.04);
+}
+
+.dark {
+  --t-canvas: #04111F;
+  --t-surface: #091B2E;
+  --t-surface-alt: #0E253D;
+  --t-surface-tint: #0A2E45;
+  --t-ink: #ECF6FC;
+  --t-ink-muted: #96B6D1;
+  --t-border: #183552;
+  --t-border-strong: #2A5075;
+  --t-accent: #14CBE0;
+  --t-accent-hover: #38D9EC;
+  --t-accent-text: #2AD6EC;
+  --t-accent-contrast: #03192B;
+  --t-secondary: #2EE6D0;
+  --t-secondary-bg: #0B383B;
+  --t-warn: #FBBF24;
+  --t-warn-bg: #291D09;
+  --t-warn-border: #D97706;
+  --t-danger: #FCA5A5;
+  --t-grid-line: #122C46;
+  --t-grain: rgba(42, 214, 236, 0.04);
+}
+
+@layer base {
+  html {
+    background-color: var(--t-canvas);
+    color: var(--t-ink);
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Fraunces", Georgia, serif;
+    text-wrap: balance;
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--t-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Subtle coordinate dot matrix overlay */
+.paper-grain {
+  background-image: radial-gradient(var(--t-grain) 0.7px, transparent 0.7px);
+  background-size: 14px 14px;
+}
+
+/* Leaflet map theme overrides (light + dark) */
+.leaflet-container {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  background: var(--t-surface-alt);
+}
+
+.dark .leaflet-tile-pane {
+  filter: brightness(0.82) invert(1) contrast(1.05) hue-rotate(190deg) saturate(0.55);
+}
+
+.leaflet-popup-content-wrapper {
+  background: var(--t-surface);
+  color: var(--t-ink);
+  border: 1px solid var(--t-border-strong);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(7, 17, 26, 0.16);
+}
+
+.leaflet-popup-tip {
+  background: var(--t-surface);
+  border-right: 1px solid var(--t-border-strong);
+  border-bottom: 1px solid var(--t-border-strong);
+}
+
+.aqua-cluster-icon {
+  background: transparent;
+  border: none;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Talassico — Marine Animal Health &amp; Molecular Research Workspace</title>
+    <meta
+      name="description"
+      content="Identify marine species via NCBI BLAST and WoRMS, map OBIS occurrences, search PubMed disease literature, and analyze lab correlations."
+    />
+    <meta property="og:title" content="Talassico — Marine Animal Health &amp; Molecular Research Workspace" />
+    <meta
+      property="og:description"
+      content="Identify marine species via NCBI BLAST and WoRMS, map OBIS occurrences, search PubMed disease literature, and analyze lab correlations."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Talassico" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Talassico — Marine Animal Health &amp; Molecular Research Workspace" />
+    <meta
+      name="twitter:description"
+      content="Identify marine species via NCBI BLAST and WoRMS, map OBIS occurrences, search PubMed disease literature, and analyze lab correlations."
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="/assets/aistudio/Ocean_Wave_Marine_Analytics_Emblem_39e8b7f5.png"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('talassico_theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+            document.documentElement.style.colorScheme = 'dark';
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--t-canvas)] text-[var(--t-ink)] antialiased selection:bg-[var(--t-accent)]/25 selection:text-[var(--t-ink)]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
