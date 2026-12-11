@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -13,7 +14,6 @@ import {
   parseNcbiRidAndRtoe,
   parseNcbiSearchInfoStatus,
 } from './src/utils/blastServerHelpers.ts';
-import { patchViteClientWithoutWebSocket } from './src/utils/viteClientPatch.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,6 +21,7 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const NCBI_TOOL = 'Talassico';
 const NCBI_EMAIL = 'parimigayatri5@gmail.com';
+const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || 'gemini-4-hydrogen';
 const BLAST_TOTAL_POLL_WINDOW_MS = 115000;
 
 function getGeminiClient(): GoogleGenAI {
@@ -124,10 +125,56 @@ async function fetchAndParseNcbiXml(rid: string) {
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '2mb' }));
 
+  const geminiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 25,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+      error: 'Too many AI summary requests from this IP. Please wait a few minutes and try again.',
+    },
+  });
+
+  const blastSubmitLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 15,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+      error: 'Too many NCBI BLAST submissions from this IP. Please wait a few minutes before retrying.',
+    },
+  });
+
+  const blastPollLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 180,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+      error: 'Too many NCBI BLAST status requests from this IP. Please slow down polling.',
+    },
+  });
+
+  const registryLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 120,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+      error: 'Too many API requests from this IP. Please wait a moment and try again.',
+    },
+  });
+
+  app.use('/api/gemini', geminiLimiter);
+  app.use(['/api/blast/search', '/api/blast/submit'], blastSubmitLimiter);
+  app.use(['/api/blast/status', '/api/blast/results', '/api/ncbi/fetch-fasta'], blastPollLimiter);
+  app.use(['/api/taxonomy', '/api/obis', '/api/pubmed'], registryLimiter);
+
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'Talassico' });
+    res.json({ ok: true, service: 'Talassico', geminiModel: GEMINI_MODEL });
   });
 
   // 1A. Unified Server-Side NCBI BLAST Search (submit -> poll RID with backoff -> parse XML hits)
@@ -713,7 +760,7 @@ async function startServer() {
 
       const ai = getGeminiClient();
       const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model: GEMINI_MODEL,
         contents: JSON.stringify({ speciesName, retrievedPapers: safePapers }),
         config: {
           systemInstruction:
@@ -780,7 +827,7 @@ async function startServer() {
 
       const ai = getGeminiClient();
       const response = await ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+        model: GEMINI_MODEL,
         contents: JSON.stringify({
           xVariable: stats.xLabel,
           yVariable: stats.yLabel,
@@ -845,7 +892,23 @@ async function startServer() {
       try {
         const transformed = await vite.transformRequest('/@vite/client');
         if (!transformed) return next();
-        const patched = patchViteClientWithoutWebSocket(transformed.code);
+        const startMarker = 'const transport = normalizeModuleRunnerTransport(';
+        const endMarker = 'let willUnload = false;';
+        const startIdx = transformed.code.indexOf(startMarker);
+        const endIdx = startIdx >= 0 ? transformed.code.indexOf(endMarker, startIdx) : -1;
+        const noopTransport =
+          'const transport = normalizeModuleRunnerTransport({ async connect() {}, async disconnect() {}, async send() {} });\n';
+        let patched =
+          startIdx >= 0 && endIdx > startIdx
+            ? `${transformed.code.slice(0, startIdx)}${noopTransport}${transformed.code.slice(endIdx)}`
+            : transformed.code.replace(
+                'transport.connect(createHMRHandler(handleMessage));',
+                '/* HMR disabled */'
+              );
+        patched = patched.replace(
+          'setupForwardConsoleHandler(transport, forwardConsole);',
+          '/* HMR disabled */'
+        );
         res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
         if (transformed.etag) {
           res.setHeader('ETag', transformed.etag);

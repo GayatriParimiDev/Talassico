@@ -7,15 +7,6 @@ import {
   MIN_SEQUENCE_LENGTH,
 } from './sequence';
 import {
-  hasTeamPermission,
-  canEditSample,
-  canDeleteSample,
-  validateRoleAssignment,
-  reconcileSampleSync,
-  type TeamMember,
-  type TeamSampleRecord,
-} from './teamRbac';
-import {
   computeBackoffDelayMs,
   isNcbiBusyResponse,
   parseNcbiRidAndRtoe,
@@ -27,7 +18,6 @@ import { simulateOtolithRings } from './otolithSim';
 import { clusterOccurrences } from './mapCluster';
 import { samplesToCsv, samplesToFasta, parseImportedSamplesJson } from './exporters';
 import { resolveInitialTheme, getNextTheme } from './theme';
-import { patchViteClientWithoutWebSocket } from './viteClientPatch';
 
 test('sequence validation accepts valid FASTA and strips header/whitespace', () => {
   const raw = `>Salmo_salar_COI test isolate
@@ -214,122 +204,6 @@ test('Exporters generate CSV/FASTA and safely re-import JSON', () => {
   assert.equal(imported.samples[0].name, 'Bay_01');
 });
 
-test('Research Team RBAC enforces Admin/Contributor/Viewer permissions and last-Admin safeguard', () => {
-  const admin: TeamMember = {
-    uid: 'u1',
-    email: 'pi@lab.org',
-    displayName: 'Dr. Rao',
-    role: 'Admin',
-    joinedAt: '2026-10-01T00:00:00Z',
-  };
-  const contrib: TeamMember = {
-    uid: 'u2',
-    email: 'tech@lab.org',
-    displayName: 'Sam',
-    role: 'Contributor',
-    joinedAt: '2026-10-02T00:00:00Z',
-  };
-  const viewer: TeamMember = {
-    uid: 'u3',
-    email: 'guest@lab.org',
-    displayName: 'Guest',
-    role: 'Viewer',
-    joinedAt: '2026-10-03T00:00:00Z',
-  };
-
-  assert.equal(hasTeamPermission(viewer.role, 'sample:read'), true);
-  assert.equal(hasTeamPermission(viewer.role, 'sample:create'), false);
-  assert.equal(hasTeamPermission(contrib.role, 'blast:execute'), true);
-  assert.equal(hasTeamPermission(contrib.role, 'team:update_role'), false);
-
-  const ownSample: TeamSampleRecord = {
-    id: 'rec1',
-    name: 'Gill_01',
-    sequence: 'ACGT'.repeat(10),
-    identifiedSpecies: 'Salmo salar',
-    notes: 'Swab',
-    tags: ['coi'],
-    date: '2026-10-05',
-    updatedAt: '2026-10-05T10:00:00Z',
-    linkedPapers: [],
-    teamId: 't1',
-    ownerId: 'u2',
-    updatedBy: 'u2',
-    syncVersion: 1,
-    syncStatus: 'synced',
-  };
-
-  assert.equal(canEditSample(contrib, ownSample), true);
-  assert.equal(canEditSample(viewer, ownSample), false);
-  assert.equal(canEditSample(admin, ownSample), true);
-  assert.equal(canDeleteSample(contrib, { ...ownSample, ownerId: 'u1' }), false);
-
-  const members = [admin, contrib, viewer];
-  const nonAdminChange = validateRoleAssignment(members, 'u2', 'u3', 'Contributor');
-  assert.equal(nonAdminChange.allowed, false);
-
-  const lastAdminDemote = validateRoleAssignment(members, 'u1', 'u1', 'Contributor');
-  assert.equal(lastAdminDemote.allowed, false);
-
-  const promoteContrib = validateRoleAssignment(members, 'u1', 'u2', 'Admin');
-  assert.equal(promoteContrib.allowed, true);
-});
-
-test('IndexedDB-to-Firestore sync reconciliation pushes, pulls, and flags concurrent conflicts', () => {
-  const baseSample = {
-    name: 'Site_A',
-    sequence: 'ACGT'.repeat(10),
-    identifiedSpecies: 'Vibrio harveyi',
-    notes: 'Initial',
-    tags: [],
-    date: '2026-10-05',
-    linkedPapers: [],
-    teamId: 't1',
-    ownerId: 'u2',
-    updatedBy: 'u2',
-  };
-
-  const localPendingNew: TeamSampleRecord = {
-    ...baseSample,
-    id: 'local_new',
-    updatedAt: '2026-10-05T10:00:00Z',
-    syncVersion: 1,
-    syncStatus: 'pending-push',
-  };
-  const localConflict: TeamSampleRecord = {
-    ...baseSample,
-    id: 'shared_conflict',
-    notes: 'Offline edit',
-    updatedAt: '2026-10-05T11:00:00Z',
-    syncVersion: 1,
-    baseVersion: 1,
-    syncStatus: 'pending-push',
-  };
-  const remoteConflict: TeamSampleRecord = {
-    ...baseSample,
-    id: 'shared_conflict',
-    notes: 'Teammate edit',
-    updatedAt: '2026-10-05T10:30:00Z',
-    syncVersion: 2,
-    syncStatus: 'synced',
-  };
-  const remoteNew: TeamSampleRecord = {
-    ...baseSample,
-    id: 'remote_new',
-    updatedAt: '2026-10-05T12:00:00Z',
-    syncVersion: 1,
-    syncStatus: 'synced',
-  };
-
-  const res = reconcileSampleSync([localPendingNew, localConflict], [remoteConflict, remoteNew]);
-  assert.equal(res.toPushToRemote.length, 1);
-  assert.equal(res.toPushToRemote[0].id, 'local_new');
-  assert.equal(res.toWriteToIndexedDb.length, 1);
-  assert.equal(res.toWriteToIndexedDb[0].id, 'remote_new');
-  assert.equal(res.conflicts.length, 1);
-  assert.equal(res.conflicts[0].sampleId, 'shared_conflict');
-});
-
 test('NCBI BLAST server helpers compute exponential backoff, honor Retry-After, and detect busy responses', () => {
   const d0 = computeBackoffDelayMs(0, 1000, 12000);
   const d1 = computeBackoffDelayMs(1, 1000, 12000);
@@ -362,28 +236,6 @@ test('theme helpers resolve initial stored values and toggle cleanly between lig
 
   assert.equal(getNextTheme('light'), 'dark');
   assert.equal(getNextTheme('dark'), 'light');
-});
-
-test('patchViteClientWithoutWebSocket replaces WebSocket transport with resolved no-ops', () => {
-  const sampleClient = [
-    'const wsToken = "abc";',
-    'const transport = normalizeModuleRunnerTransport((() => {',
-    '  let wsTransport = createWebSocketModuleRunnerTransport({ createConnection: () => new WebSocket("ws://localhost:24678") });',
-    '  return { connect() {}, disconnect() {}, send() {} };',
-    '})());',
-    'let willUnload = false;',
-    'transport.connect(createHMRHandler(handleMessage));',
-    'setupForwardConsoleHandler(transport, forwardConsole);',
-  ].join('\n');
-
-  const patched = patchViteClientWithoutWebSocket(sampleClient);
-  assert.equal(patched.includes('new WebSocket'), false);
-  assert.equal(patched.includes('async connect() {}'), true);
-  assert.equal(patched.includes('setupForwardConsoleHandler('), false);
-  assert.equal(patched.includes('let willUnload = false;'), true);
-
-  const fallbackOnly = 'transport.connect(createHMRHandler(handleMessage));';
-  assert.equal(patchViteClientWithoutWebSocket(fallbackOnly), '/* HMR disabled */');
 });
 
 

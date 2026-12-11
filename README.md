@@ -6,7 +6,7 @@ Talassico is an early-stage research workspace for scientists studying aquatic a
 
 - **Identify**: Validate FASTA or raw DNA sequences (`A, C, G, T, N`, 30–10,000 bp) and submit async `blastn` jobs against NCBI `core_nt`, or query accepted marine taxa via WoRMS REST and GBIF Species Match.
 - **Species Map**: Plot live georeferenced OBIS occurrence records on a Leaflet map with zoom-aware spatial clustering and total record counts.
-- **Disease & Literature**: Query PubMed E-utilities with aquatic disease/pathogen terms, filter results, and optionally summarize retrieved titles/snippets via Gemini (`gemini-4-hydrogen`) with strict PMID citations.
+- **Disease & Literature**: Query PubMed E-utilities with aquatic disease/pathogen terms, filter results, and optionally summarize retrieved titles/snippets via Gemini (`GEMINI_MODEL`, default `gemini-4-hydrogen`) with strict PMID citations.
 - **Research Workspace**: Store samples, sequences, notes, tags, and linked papers in browser IndexedDB (structured cleanly for future Firebase sync). Export CSV, FASTA, or JSON, and import JSON backups.
 - **Correlation Lab**: Upload or paste a CSV to compute Pearson `r`, `R²`, OLS trend line, and sample size `n` in-browser with Recharts, plus an optional Gemini plain-language statistical summary.
 - **Otolith Explorer**: Interactive educational SVG simulation of fish otolith growth rings (explicitly labeled as educational simulation, not measured data).
@@ -22,6 +22,7 @@ npm run dev
 Required environment variable in `.env` (server-side only, never exposed to browser):
 
 - `GEMINI_API_KEY`: Used exclusively by Express `/api/gemini/*` proxy routes.
+- `GEMINI_MODEL`: Optional Gemini model override (defaults to `gemini-4-hydrogen`).
 - `PORT`: Optional server port (defaults to `3000`).
 
 Run unit tests:

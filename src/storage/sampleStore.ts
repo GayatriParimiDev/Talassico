@@ -11,7 +11,7 @@ export interface SampleRepository {
   bulkUpsert(samples: SavedSample[]): Promise<void>;
 }
 
-const DB_NAME = 'aquainsights_workspace_v1';
+const DB_NAME = 'talassico_workspace_v1';
 const DB_VERSION = 1;
 const STORE_NAME = 'samples';
 

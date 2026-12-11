@@ -1,15 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { Moon, Sun } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { LandingPage } from './pages/LandingPage';
-import { WorkspaceAppPage, type WorkspaceTab } from './pages/WorkspaceAppPage';
-import { MethodsPage } from './pages/MethodsPage';
-import { AboutPage } from './pages/AboutPage';
-import { RoadmapPage } from './pages/RoadmapPage';
-import { ContactPage } from './pages/ContactPage';
-import { NotFoundPage } from './pages/NotFoundPage';
+import { LoadingSkeleton } from './components/ui/StateBlocks';
+import type { WorkspaceTab } from './pages/WorkspaceAppPage';
+
+const WorkspaceAppPage = lazy(() =>
+  import('./pages/WorkspaceAppPage').then((m) => ({ default: m.WorkspaceAppPage }))
+);
+const MethodsPage = lazy(() =>
+  import('./pages/MethodsPage').then((m) => ({ default: m.MethodsPage }))
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage }))
+);
+const RoadmapPage = lazy(() =>
+  import('./pages/RoadmapPage').then((m) => ({ default: m.RoadmapPage }))
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage }))
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
 import {
   applyThemeToDocument,
   getNextTheme,
@@ -114,7 +129,15 @@ export default function App() {
               exit={shouldReduceMotion ? undefined : { opacity: 0 }}
               transition={{ duration: 0.18 }}
             >
-              {renderPage()}
+              <Suspense
+                fallback={
+                  <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12">
+                    <LoadingSkeleton rows={5} label="Loading page..." />
+                  </div>
+                }
+              >
+                {renderPage()}
+              </Suspense>
             </motion.div>
           </AnimatePresence>
         </main>

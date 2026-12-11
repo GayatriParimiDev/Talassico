@@ -113,6 +113,15 @@ export function AboutPage() {
               <ExternalLink className="w-3 h-3" aria-hidden="true" />
             </a>
             <a
+              href="https://www.linkedin.com/search/results/people/?keywords=Parimi%20Gayatri%20Srivarshini"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-[var(--t-ink)] underline decoration-[var(--t-accent)] underline-offset-4 hover:text-[var(--t-accent-text)]"
+            >
+              LinkedIn
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+            </a>
+            <a
               href="mailto:parimigayatri5@gmail.com"
               className="inline-flex items-center gap-1.5 text-[var(--t-ink)] underline decoration-[var(--t-accent)] underline-offset-4 hover:text-[var(--t-accent-text)]"
             >

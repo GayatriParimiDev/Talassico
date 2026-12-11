@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { ExternalLink, MapPin, RefreshCw } from 'lucide-react';
 import type { ObisResponse, SpeciesIdentification } from '../../types/research';
 import { fetchObisOccurrences } from '../../api/aquaClient';

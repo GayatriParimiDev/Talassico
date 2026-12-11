@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Dna,
   MapPin,
@@ -11,11 +11,29 @@ import type { PubMedPaper, SavedSample, SpeciesIdentification } from '../types/r
 import { sampleRepository } from '../storage/sampleStore';
 import { identifyTaxonByName } from '../api/aquaClient';
 import { IdentifyPanel } from '../components/workspace/IdentifyPanel';
-import { SpeciesMapPanel } from '../components/workspace/SpeciesMapPanel';
-import { LiteraturePanel } from '../components/workspace/LiteraturePanel';
-import { ResearchWorkspacePanel } from '../components/workspace/ResearchWorkspacePanel';
-import { CorrelationLabPanel } from '../components/workspace/CorrelationLabPanel';
-import { OtolithExplorerPanel } from '../components/workspace/OtolithExplorerPanel';
+import { LoadingSkeleton } from '../components/ui/StateBlocks';
+
+const SpeciesMapPanel = lazy(() =>
+  import('../components/workspace/SpeciesMapPanel').then((m) => ({ default: m.SpeciesMapPanel }))
+);
+const LiteraturePanel = lazy(() =>
+  import('../components/workspace/LiteraturePanel').then((m) => ({ default: m.LiteraturePanel }))
+);
+const ResearchWorkspacePanel = lazy(() =>
+  import('../components/workspace/ResearchWorkspacePanel').then((m) => ({
+    default: m.ResearchWorkspacePanel,
+  }))
+);
+const CorrelationLabPanel = lazy(() =>
+  import('../components/workspace/CorrelationLabPanel').then((m) => ({
+    default: m.CorrelationLabPanel,
+  }))
+);
+const OtolithExplorerPanel = lazy(() =>
+  import('../components/workspace/OtolithExplorerPanel').then((m) => ({
+    default: m.OtolithExplorerPanel,
+  }))
+);
 
 export type WorkspaceTab = 'identify' | 'map' | 'literature' | 'workspace' | 'correlation' | 'otolith';
 
@@ -181,40 +199,42 @@ export function WorkspaceAppPage({ initialTab = 'identify' }: WorkspaceAppPagePr
 
       {/* Active Module View */}
       <div role="tabpanel" id={`panel-${activeTab}`} aria-labelledby={`tab-${activeTab}`}>
-        {activeTab === 'identify' ? (
-          <IdentifyPanel
-            activeSpecies={activeSpecies}
-            onSpeciesIdentified={handleSpeciesIdentified}
-            onSaveSample={(sp, seq) => void handleSaveFromIdentify(sp, seq)}
-            onOpenTab={(tab) => setActiveTab(tab)}
-          />
-        ) : null}
+        <Suspense fallback={<LoadingSkeleton rows={5} label="Loading workspace module..." />}>
+          {activeTab === 'identify' ? (
+            <IdentifyPanel
+              activeSpecies={activeSpecies}
+              onSpeciesIdentified={handleSpeciesIdentified}
+              onSaveSample={(sp, seq) => void handleSaveFromIdentify(sp, seq)}
+              onOpenTab={(tab) => setActiveTab(tab)}
+            />
+          ) : null}
 
-        {activeTab === 'map' ? <SpeciesMapPanel activeSpecies={activeSpecies} /> : null}
+          {activeTab === 'map' ? <SpeciesMapPanel activeSpecies={activeSpecies} /> : null}
 
-        {activeTab === 'literature' ? (
-          <LiteraturePanel
-            activeSpecies={activeSpecies}
-            linkedPapers={linkedPapers}
-            onToggleLinkPaper={handleToggleLinkPaper}
-          />
-        ) : null}
+          {activeTab === 'literature' ? (
+            <LiteraturePanel
+              activeSpecies={activeSpecies}
+              linkedPapers={linkedPapers}
+              onToggleLinkPaper={handleToggleLinkPaper}
+            />
+          ) : null}
 
-        {activeTab === 'workspace' ? (
-          <ResearchWorkspacePanel
-            samples={samples}
-            loading={samplesLoading}
-            pendingLinkedPapers={linkedPapers}
-            onSaveSample={handleSaveSample}
-            onDeleteSample={handleDeleteSample}
-            onImportSamples={handleImportSamples}
-            onLoadSpeciesIntoIdentify={(sp) => void handleLoadSpeciesIntoIdentify(sp)}
-          />
-        ) : null}
+          {activeTab === 'workspace' ? (
+            <ResearchWorkspacePanel
+              samples={samples}
+              loading={samplesLoading}
+              pendingLinkedPapers={linkedPapers}
+              onSaveSample={handleSaveSample}
+              onDeleteSample={handleDeleteSample}
+              onImportSamples={handleImportSamples}
+              onLoadSpeciesIntoIdentify={(sp) => void handleLoadSpeciesIntoIdentify(sp)}
+            />
+          ) : null}
 
-        {activeTab === 'correlation' ? <CorrelationLabPanel /> : null}
+          {activeTab === 'correlation' ? <CorrelationLabPanel /> : null}
 
-        {activeTab === 'otolith' ? <OtolithExplorerPanel /> : null}
+          {activeTab === 'otolith' ? <OtolithExplorerPanel /> : null}
+        </Suspense>
       </div>
     </div>
   );
